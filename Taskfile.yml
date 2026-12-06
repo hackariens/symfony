@@ -105,11 +105,7 @@ tasks:
     desc: "Copie le fichier SQL de dump dans le dossier symfony"
     silent: true
     cmds:
-    - task: utils:file:copy
-      vars:
-        SOURCE_FILE: ./{{.FOLDERSQL}}/{{.FILESQL}}
-        DEST_DIR: "{{.FOLDERLAMPY}}/mariadb_init/"
-        FORCE: true
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
 
   getpull-image:
     desc: "Télécharge les images Docker définies dans le docker-compose.yml"
@@ -170,7 +166,6 @@ tasks:
     - task: set-env-ids
     - task: copysql
     - task: getpull-image
-    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
     - task: getapacheconf
     - task: deploy
     - task: waiting
