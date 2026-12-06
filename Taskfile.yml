@@ -203,6 +203,8 @@ tasks:
     desc: "Exécute une commande dans un conteneur en cours d'exécution"
     silent: true
     cmds:
+    - task: env:init
+    - task: env:validate
     - task: create:apps
     - task: set-env-ids
     - task: copysql
