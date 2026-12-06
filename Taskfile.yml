@@ -170,6 +170,7 @@ tasks:
     - task: set-env-ids
     - task: copysql
     - task: getpull-image
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
     - task: getapacheconf
     - task: deploy
     - task: waiting
@@ -338,3 +339,11 @@ tasks:
       else
         sed -i "s/GID=.*/GID=$(id -g)/" .env
       fi
+
+
+  remove:
+    desc: "Remove stack {{.PROJECT_NAME}}"
+    cmds:
+    - task: docker:stack:remove
+      vars:
+        STACK_NAME: "{{.PROJECT_NAME}}"
