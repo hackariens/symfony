@@ -19,7 +19,7 @@ vars:
   ENVIRONMENT: '{{.ENVIRONMENT | default "development"}}'
   STACK_NAME: '{{.STACK | default "symfony"}}'
   FOLDERSQL: '{{.FOLDERSQL | default "database_init"}}'
-  FILESQL: '{{.FILESQL | default "dump.sql"}}'
+  FILESQL: '{{.FILESQL | default "01_symfony.sql"}}'
   FOLDERLAMPY: '{{.FOLDERLAMPY | default "lampy"}}'
   SERVERNAME: '{{.SERVERNAME | default "symfony.traefik.me"}}'
   DOCKERCOMPOSEFILE: '{{.DOCKERCOMPOSEFILE | default "docker-compose-lampy.yml"}}'
@@ -64,7 +64,13 @@ tasks:
     cmds:
     - task: default
 
-  symfony:fix-permissions:
+  git:hooks:install:
+    desc: "Active les git hooks versionnés (.githooks)"
+    silent: true
+    cmds:
+    - git config core.hooksPath .githooks
+    - echo "✅ Git hooks activés (core.hooksPath=.githooks)"
+  fix-permissions:
     desc: "Corrige les permissions des fichiers symfony (utilisation manuelle si nécessaire)"
     silent: true
     cmds:
@@ -72,7 +78,7 @@ tasks:
     - chmod -R 777 ./apps/var
     - chmod -R 777 ./apps/public/uploads
 
-  symfony:getapacheconf:
+  getapacheconf:
     desc: "Récupère la configuration Apache depuis l'image Docker"
     silent: true
     cmds:
@@ -95,7 +101,7 @@ tasks:
         SERVERNAME: "{{.SERVERNAME}}"
         APACHE_DOCUMENT_ROOT: "/var/www/public"
 
-  symfony:copysql:
+  copysql:
     desc: "Copie le fichier SQL de dump dans le dossier symfony"
     silent: true
     cmds:
@@ -105,7 +111,7 @@ tasks:
         DEST_DIR: "{{.FOLDERLAMPY}}/mariadb_init/"
         FORCE: true
 
-  symfony:getpull-image:
+  getpull-image:
     desc: "Télécharge les images Docker définies dans le docker-compose.yml"
     silent: true
     cmds:
@@ -113,7 +119,7 @@ tasks:
       vars:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
 
-  symfony:deploy:
+  deploy:
     desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
     silent: true
     cmds:
@@ -122,13 +128,13 @@ tasks:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  symfony:install-first:
+  install-first:
     desc: "Installation initiale de Composer et des dépendances"
     silent: true
     cmds:
     - docker run --rm -v $(pwd)/apps:/var/www -w /var/www $(awk '/www:/ {f=1} f && /image:/ {print $2; exit}' {{.DOCKERCOMPOSEFILE}}) symfony composer install
 
-  symfony:waiting:
+  waiting:
     desc: "Attend que les services soient opérationnels"
     silent: true
     cmds:
@@ -137,7 +143,7 @@ tasks:
         CONTAINERS: "www"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  symfony:ls:
+  ls:
     desc: "Liste les stacks et services Docker"
     silent: true
     cmds:
@@ -153,20 +159,20 @@ tasks:
     - rm -rf ./apps/.git
     - rm -rf ./.gitconfig
 
-  symfony:exec:
+  exec:
     desc: "Exécute une commande dans un conteneur en cours d'exécution"
     silent: true
     cmds:
     - task: create:apps
-    - task: symfony:set-env-ids
-    - task: symfony:copysql
-    - task: symfony:getpull-image
-    - task: symfony:getapacheconf
-    - task: symfony:deploy
-    - task: symfony:waiting
-    - task: symfony:ls
+    - task: set-env-ids
+    - task: copysql
+    - task: getpull-image
+    - task: getapacheconf
+    - task: deploy
+    - task: waiting
+    - task: ls
 
-  symfony:download-phar:
+  download-phar:
     desc: "Télécharger les différents fichiers phar"
     silent: true
     cmds:
@@ -174,16 +180,16 @@ tasks:
       vars:
         TOOLS_DIR: ./../apps
 
-  symfony:bash:
-    desc: "Ouvre un shell bash dans le conteneur www"
+  shell:
+    desc: "Ouvre un shell dans le conteneur www"
     silent: true
     cmds:
     - task: docker:stack:shell
       vars:
-        STACK_NAME: "symfony"
+        STACK_NAME: "{{.PROJECT_NAME}}"
         SERVICE_NAME: "www"
 
-  symfony:cmd-exec:
+  cmd:
     desc: "Affiche les informations Symfony"
     silent: true
     vars:
@@ -191,20 +197,20 @@ tasks:
     cmds:
     - task: docker:stack:exec
       vars:
-        STACK_NAME: "symfony"
+        STACK_NAME: "{{.PROJECT_NAME}"
         SERVICE_NAME: "www"
         COMMAND: "{{.COMMAND}}"
         INTERACTIVE: "{{.INTERACTIVE}}"
 
-  symfony:about:
+  about:
     desc: "Affiche les informations Symfony"
     silent: true
     cmds:
-    - task: symfony:console
+    - task: console
       vars:
         CMD: "about"
 
-  symfony:console:
+  console:
     desc: "Exécute une commande Symfony"
     silent: true
     vars:
@@ -212,23 +218,23 @@ tasks:
       # Désactiver l'interactivité en environnement CI/CD
       INTERACTIVE: '{{if or (eq (env "DOCKER_INTERACTIVE") "false") (eq (env "CI") "true") (eq (env "GITHUB_ACTIONS") "true")}}false{{else}}true{{end}}'
     cmds:
-    - task: symfony:cmd-exec
+    - task: cmd
       vars:
         COMMAND: "symfony console {{.CMD}}"
 
-  symfony:assets:
+  assets:
     desc: "Installe les assets Symfony"
     silent: true
     cmds:
-    - task: symfony:console
+    - task: console
       vars:
         CMD: "assets:install public --symlink --relative"
 
-  symfony:cache-clear:
+  cache-clear:
     desc: "Vide le cache Symfony"
     silent: true
     cmds:
-    - task: symfony:console
+    - task: console
       vars:
         CMD: "cache:clear"
 
@@ -238,7 +244,7 @@ tasks:
     vars:
       CMD: '{{.CMD | default ""}}'
     cmds:
-    - task: symfony:cmd-exec
+    - task: cmd
       vars:
         COMMAND: "symfony composer {{.CMD}}"
 
@@ -306,14 +312,14 @@ tasks:
       vars:
         CMD: "install --no-progress --prefer-dist --optimize-autoloader --no-dev"
 
-  cmd:validate_outdated:
+  composer:validate_outdated:
     desc: "Valide les dépendances obsolètes"
     silent: true
     cmds:
     - task: composer:validate
     - task: composer:outdated
 
-  symfony:set-env-ids:
+  set-env-ids:
     desc: "Met à jour les UID/GID dans le fichier .env"
     silent: true
     cmds:

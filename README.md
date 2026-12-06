@@ -49,7 +49,7 @@ task create:apps
 ## Launch
 
 ``` sh
-task symfony:exec
+task exec
 ```
 
 ## Author

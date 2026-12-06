@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+set -eu
+
+echo "🔍 Running task lint:all before commit..."
+task lint:all
