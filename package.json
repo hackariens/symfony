@@ -18,10 +18,10 @@
   },
   "homepage": "https://github.com/hackariens/symfony#readme",
   "devDependencies": {
-    "cypress": "16.1.*",
+    "cypress": "16.7.*",
     "dotenv": "17.4.*",
     "jscpd": "5.4.*",
-    "release-it": "21.1.*",
+    "release-it": "21.3.*",
     "webpack-notifier": "1.17.*"
   }
 }
